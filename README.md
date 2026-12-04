@@ -64,6 +64,17 @@ flowtable / PPE；`ebpf/` 目录保留，但不会装进这些镜像。
 > `/etc/config/system`、`/etc/config/wireless` 会原样保留，新默认值不生效；
 > 只有首次启动或恢复出厂才会用到这里设置的值。
 
+## 额外引入的插件
+
+| 包 | 来源 | 作用 |
+|---|---|---|
+| `luci-app-oaf`（含 `oaf`、`appfilter`） | `destan19/OpenAppFilter@oaf-6.1` | 应用过滤（内核 DPI） |
+| `luci-app-gecoosac`（含 `gecoosac`） | `VIKINGYFY/packages@main` | gecoosac 客户端 |
+| `luci-app-harbor-file` | `destan19/luci-app-harbor-file@main` | Harbor 文件管理 |
+
+三者由 `Scripts/Packages.sh` 的 `UPDATE_PACKAGE` clone 进 `package/`，并在
+`Config/GENERAL-STOCK.txt` 里以 `CONFIG_PACKAGE_*=y` 选中；两个 WiFi 变体都会带上。
+
 ## 发布形式
 
 - 每个配置一个 release，tag 为 `dpd-fw-wrt-<CONFIG>-<构建时间>`，例如

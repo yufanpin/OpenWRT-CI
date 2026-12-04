@@ -77,6 +77,14 @@ UPDATE_PACKAGE "aurora-config" "eamonxg/luci-app-aurora-config" "master"
 # new health fields (c.list) and the patch anchors moved, which broke CI.
 UPDATE_PACKAGE "vantage" "anothaDev/luci-theme-vantage" "v1.0.12"
 
+# 应用过滤（OAF 6.1：oaf 内核 DPI + appfilter 服务 + luci-app-oaf）
+# 删除清单里带上旧包名，避免 feed 里同名的 oaf/appfilter 与新包冲突。
+UPDATE_PACKAGE "open-app-filter" "destan19/OpenAppFilter" "oaf-6.1" "" "luci-app-oaf luci-app-appfilter oaf appfilter"
+# Harbor 文件管理（仓库根目录就是包）
+UPDATE_PACKAGE "luci-app-harbor-file" "destan19/luci-app-harbor-file" "main"
+# gecoosac 服务端 + LuCI 前端，从 VIKINGYFY/packages 里只提取这两个包
+UPDATE_PACKAGE "gecoosac" "VIKINGYFY/packages" "main" "pkg" "luci-app-gecoosac"
+
 # Honk core + LuCI/Doona UI. The package always comes from upstream; for
 # X86/ROCKCHIP the source patch (patches/honk/honk-x86rk.patch) and the p1 core
 # are applied below. IPQ/MTK keep the stock upstream package and core.
