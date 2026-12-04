@@ -109,30 +109,48 @@ sed -i "s/192\.168\.[0-9]*\.[0-9]*/$LAN_IP/g" $(find ./feeds/luci/modules/luci-m
 find ./feeds/luci/modules/luci-mod-status/ -type f -name "10_system.js" -exec sed -i "s/(\(luciversion || ''\))/(\1) + (' \/ $WRT_MARK-$WRT_DATE')/g" {} +
 
 #修改默认WIFI账号密码
+# 两套上游写法都要覆盖：
+#   owrt（QCA-PPE）：出厂预设放在 router-tool，wifi-scripts 读
+#                    /etc/config/router-tool 里的 option ssid '' / option key ''
+#   main（QCA-NSS）：旧版 wifi-scripts，直接在 mac80211.uc 里拼 uci
+#                    ssid='${defaults?.ssid || 'OWRT'}' / key='...'
 WIFI_UC="./package/network/config/wifi-scripts/files/lib/wifi/mac80211.uc"
 ROUTER_TOOL="./package/emortal/luci-app-router-tool/root/etc/config/router-tool"
-patched=0
-for file in "$ROUTER_TOOL" "$WIFI_UC"; do
-	[ -f "$file" ] || continue
-	sed -i "s/ssid '.*'/ssid '$WRT_SSID'/g; s/key '.*'/key '$WRT_WORD'/g" "$file"
-	patched=1
-done
-# 两个文件都不在 = 上游换掉了预设入口，SSID/密码会静默变回默认值，必须报错。
-[ "$patched" = 1 ] || {
-	echo "ERROR: 找不到 router-tool / mac80211.uc，SSID 与密码无法注入" >&2
+
+[ -f "$ROUTER_TOOL" ] && \
+	sed -i "s/ssid '.*'/ssid '$WRT_SSID'/g; s/key '.*'/key '$WRT_WORD'/g" "$ROUTER_TOOL"
+if [ -f "$WIFI_UC" ]; then
+	sed -i "s/ssid '.*'/ssid '$WRT_SSID'/g; s/key '.*'/key '$WRT_WORD'/g" "$WIFI_UC"
+	sed -i "s#ssid='\${defaults?\.ssid || '[^']*'}'#ssid='$WRT_SSID'#g;
+		s#key='\${defaults?\.key || '[^']*'}'#key='$WRT_WORD'#g" "$WIFI_UC"
+fi
+# 没有一处真的写进去 = 上游换掉了预设入口，静默用回默认值最糟，必须报错。
+if grep -qsF "ssid '$WRT_SSID'" "$ROUTER_TOOL" || grep -qsF "ssid='$WRT_SSID'" "$WIFI_UC"; then
+	:
+else
+	echo "ERROR: 找不到可注入 SSID/密码 的位置（router-tool / mac80211.uc 写法变了）" >&2
 	exit 1
-}
+fi
 
 #WiFi 地区固定为 US。wifi-scripts 生成 /etc/config/wireless 时，每个 wifi-device
-#的 country 都取自这一行；provision 存储里的值优先，所以这里直接写死最终值，
-#不受板级默认值或上游默认值影响。
+#的 country 都取自这里；这里直接写死最终值，不受板级默认值和 provision 存储影响。
 WRT_COUNTRY="US"
 if [ -f "$WIFI_UC" ]; then
-	sed -i "s/let country = uc(configured_country || '[A-Z][A-Z]');/let country = uc('$WRT_COUNTRY');/" "$WIFI_UC"
-	grep -qF "let country = uc('$WRT_COUNTRY');" "$WIFI_UC" || {
-		echo "ERROR: mac80211.uc 里没有 country 生成行，WiFi 地区无法固定为 $WRT_COUNTRY" >&2
-		exit 1
-	}
+	if grep -qF "configured_country ||" "$WIFI_UC"; then
+		# owrt：ucode 生成器
+		sed -i "s/let country = uc(configured_country || '[A-Z][A-Z]');/let country = uc('$WRT_COUNTRY');/" "$WIFI_UC"
+		grep -qF "let country = uc('$WRT_COUNTRY');" "$WIFI_UC" || {
+			echo "ERROR: mac80211.uc 里没有 country 生成行，WiFi 地区无法固定为 $WRT_COUNTRY" >&2
+			exit 1
+		}
+	elif grep -qF "country || 'CN'" "$WIFI_UC"; then
+		# main：旧版 wifi-scripts 拼 uci
+		sed -i "s#country='\${country || '[A-Z][A-Z]'}'#country='$WRT_COUNTRY'#g" "$WIFI_UC"
+		grep -qF "country='$WRT_COUNTRY'" "$WIFI_UC" || {
+			echo "ERROR: mac80211.uc 的 country 行没被替换，WiFi 地区无法固定为 $WRT_COUNTRY" >&2
+			exit 1
+		}
+	fi
 	echo "wifi country -> $WRT_COUNTRY"
 fi
 

@@ -10,7 +10,12 @@ flowtable / PPE；`ebpf/` 目录保留，但不会装进这些镜像。
 
 ## 当前构建范围（重要）
 
-只编译 **Qualcommax IPQ60xx**，由 `QCA-PPE` 工作流负责，矩阵固定为两个配置：
+只编译 **Qualcommax IPQ60xx**，由两个工作流分别出 PPE 和 NSS 两套固件，矩阵都是下面两个配置：
+
+| 工作流 | 源码分支 | 加速路径 |
+|---|---|---|
+| `QCA-PPE` | `VIKINGYFY/immortalwrt@owrt` | 内核 flowtable / PPE |
+| `QCA-NSS` | `VIKINGYFY/immortalwrt@main` | QCA NSS 固件栈 |
 
 | 配置 | 说明 |
 |---|---|
@@ -26,7 +31,7 @@ flowtable / PPE；`ebpf/` 目录保留，但不会装进这些镜像。
 | `jdcloud_re-ss-01` | 京东云 RE-SS-01 |
 
 其余平台（X86、ROCKCHIP、IPQ807X、IPQ53XX、IPQ95XX、MEDIATEK、AIROHA）的
-`Config/*.txt` 和对应工作流（`EBPF-WRT-ALL`、`QCA-NSS`、`MTK-ALL`、`WRT-TEST`）
+`Config/*.txt` 和对应工作流（`EBPF-WRT-ALL`、`MTK-ALL`、`WRT-TEST`）
 已删除，不再参与编译。如需恢复，从 git 历史里取回即可。
 
 ## 固件默认值
@@ -94,8 +99,8 @@ slirp4netns 等依赖大约 40 MB 以上，ipq60xx 的 128 MB flash 装不下。
 
 | 方式 | 行为 |
 |---|---|
-| 定时 | `Auto-Clean` 每天 04:00（北京时间）清空旧 release / tag / artifacts / 运行记录，完成后通过 `workflow_run` 触发 `QCA-PPE` 的两个 job |
-| 手动 | Actions → `QCA-PPE` → Run workflow；`PACKAGE` 可追加 `.config` 行，`TEST=true` 只生成配置不出镜像 |
+| 定时 | `Auto-Clean` 每天 04:00（北京时间）清空旧 release / tag / artifacts / 运行记录，完成后通过 `workflow_run` 触发 `QCA-PPE` 和 `QCA-NSS` 各两个 job |
+| 手动 | Actions → `QCA-PPE` / `QCA-NSS` → Run workflow；`PACKAGE` 可追加 `.config` 行，`TEST=true` 只生成配置不出镜像 |
 | 缓存 | `Cache-Clean` 每周日 04:00 清空 Actions 缓存 |
 
 ## 构建流程（`WRT-CORE.yml`）
