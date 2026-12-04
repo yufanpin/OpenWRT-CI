@@ -82,6 +82,9 @@ UPDATE_PACKAGE "vantage" "anothaDev/luci-theme-vantage" "v1.0.12"
 UPDATE_PACKAGE "open-app-filter" "destan19/OpenAppFilter" "oaf-6.1" "" "luci-app-oaf luci-app-appfilter oaf appfilter"
 # Harbor 文件管理（仓库根目录就是包）
 UPDATE_PACKAGE "luci-app-harbor-file" "destan19/luci-app-harbor-file" "main"
+# Podman 的 LuCI 管理界面（仓库根目录就是包）。只装界面；podman 本体不选，
+# 见 Config/GENERAL-STOCK.txt 里的说明（体积会撑爆 128MB flash）。
+UPDATE_PACKAGE "luci-app-podman" "Zerogiven-OpenWRT-Packages/luci-app-podman" "main"
 # gecoosac 服务端 + LuCI 前端，从 VIKINGYFY/packages 里只提取这两个包
 UPDATE_PACKAGE "gecoosac" "VIKINGYFY/packages" "main" "pkg" "luci-app-gecoosac"
 

@@ -71,9 +71,14 @@ flowtable / PPE；`ebpf/` 目录保留，但不会装进这些镜像。
 | `luci-app-oaf`（含 `oaf`、`appfilter`） | `destan19/OpenAppFilter@oaf-6.1` | 应用过滤（内核 DPI） |
 | `luci-app-gecoosac`（含 `gecoosac`） | `VIKINGYFY/packages@main` | gecoosac 客户端 |
 | `luci-app-harbor-file` | `destan19/luci-app-harbor-file@main` | Harbor 文件管理 |
+| `luci-app-podman` | `Zerogiven-OpenWRT-Packages/luci-app-podman@main` | Podman 管理界面（本体未选，见下） |
 
-三者由 `Scripts/Packages.sh` 的 `UPDATE_PACKAGE` clone 进 `package/`，并在
+这些插件由 `Scripts/Packages.sh` 的 `UPDATE_PACKAGE` clone 进 `package/`，并在
 `Config/GENERAL-STOCK.txt` 里以 `CONFIG_PACKAGE_*=y` 选中；两个 WiFi 变体都会带上。
+
+`luci-app-podman` 只装了 LuCI 界面：podman 本体连同 conmon / netavark /
+slirp4netns 等依赖大约 40 MB 以上，ipq60xx 的 128 MB flash 装不下。要用的话在
+`Config/GENERAL-STOCK.txt` 里加 `CONFIG_PACKAGE_podman=y`，并做好镜像超限的准备。
 
 ## 发布形式
 
