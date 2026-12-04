@@ -64,19 +64,10 @@ function generate_config() {
 
   config_file=".config"
 
-  # 配置来源按目标分开：
-  #   X86 / ROCKCHIP -> GENERAL.txt（ebpf 栈 + UI/DNS）
-  #   其它           -> GENERAL-STOCK.txt（原版包集，IPQ/MTK 纯 PPE/flowtable）
-  if [[ "${WRT_CONFIG,,}" == *"test"* ]]; then
-    cat "$GITHUB_WORKSPACE/Config/${WRT_CONFIG}.txt" > "$config_file"
-  elif [[ "${WRT_CONFIG}" == "X86" || "${WRT_CONFIG}" == "ROCKCHIP" ]]; then
-    cat "$GITHUB_WORKSPACE/Config/${WRT_CONFIG}.txt" \
-        "$GITHUB_WORKSPACE/Config/GENERAL.txt" > "$config_file"
-
-  else
-    cat "$GITHUB_WORKSPACE/Config/${WRT_CONFIG}.txt" \
-        "$GITHUB_WORKSPACE/Config/GENERAL-STOCK.txt" > "$config_file"
-  fi
+  # 现在只编译 IPQ60xx 的两个变体（WIFI-YES / WIFI-NO）：
+  # 平台片段 + 原版包集（PPE / kernel flowtable）。
+  cat "$GITHUB_WORKSPACE/Config/${WRT_CONFIG}.txt" \
+      "$GITHUB_WORKSPACE/Config/GENERAL-STOCK.txt" > "$config_file"
 
   # skb recycler
   enable_skb_recycler "$config_file"
@@ -120,9 +111,30 @@ find ./feeds/luci/modules/luci-mod-status/ -type f -name "10_system.js" -exec se
 #修改默认WIFI账号密码
 WIFI_UC="./package/network/config/wifi-scripts/files/lib/wifi/mac80211.uc"
 ROUTER_TOOL="./package/emortal/luci-app-router-tool/root/etc/config/router-tool"
+patched=0
 for file in "$ROUTER_TOOL" "$WIFI_UC"; do
-	[ -f "$file" ] && sed -i "s/ssid '.*'/ssid '$WRT_SSID'/g; s/key '.*'/key '$WRT_WORD'/g" "$file"
+	[ -f "$file" ] || continue
+	sed -i "s/ssid '.*'/ssid '$WRT_SSID'/g; s/key '.*'/key '$WRT_WORD'/g" "$file"
+	patched=1
 done
+# 两个文件都不在 = 上游换掉了预设入口，SSID/密码会静默变回默认值，必须报错。
+[ "$patched" = 1 ] || {
+	echo "ERROR: 找不到 router-tool / mac80211.uc，SSID 与密码无法注入" >&2
+	exit 1
+}
+
+#WiFi 地区固定为 US。wifi-scripts 生成 /etc/config/wireless 时，每个 wifi-device
+#的 country 都取自这一行；provision 存储里的值优先，所以这里直接写死最终值，
+#不受板级默认值或上游默认值影响。
+WRT_COUNTRY="US"
+if [ -f "$WIFI_UC" ]; then
+	sed -i "s/let country = uc(configured_country || '[A-Z][A-Z]');/let country = uc('$WRT_COUNTRY');/" "$WIFI_UC"
+	grep -qF "let country = uc('$WRT_COUNTRY');" "$WIFI_UC" || {
+		echo "ERROR: mac80211.uc 里没有 country 生成行，WiFi 地区无法固定为 $WRT_COUNTRY" >&2
+		exit 1
+	}
+	echo "wifi country -> $WRT_COUNTRY"
+fi
 
 CFG_FILE="./package/base-files/files/bin/config_generate"
 #修改默认IP地址

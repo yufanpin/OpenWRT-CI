@@ -1,21 +1,19 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 kwrum1
 #
-# QCA-PPE: Qualcommax IPQ60xx / IPQ807x + Qualcommbe IPQ53xx on the mainline
-# PPE path.
+# QCA-PPE: Qualcommax IPQ60xx on the mainline PPE path.
 #
 # Source: VIKINGYFY/immortalwrt@owrt -- the same branch and the same Config/*.txt
-# files upstream uses in its own QCA-ALL workflow, so a device list change there
-# is picked up here by copying the config.
+# files upstream uses, so a device list change there is picked up here by copying
+# the config.
 #
-# IPQ53xx / IPQ95xx are not built yet. Their device profiles require
-# kmod-ath12k, but the generated package config hides that kmod on qualcommbe
-# (`depends on !(TARGET_qualcommbe) || TARGET_qualcommax`), so image assembly
-# stops with "unable to select packages: kmod-ath12k (no such package)".
-# Config/IPQ53XX.txt and Config/IPQ95XX.txt stay in the repo; put them back in
-# the matrix once upstream lifts that restriction.
+# 当前只编译 IPQ60xx 的两个变体（有 WiFi / 无 WiFi），设备固定为 jdcloud
+# re-cs-02 / re-cs-07 / re-ss-01。IPQ807x、IPQ53xx、IPQ95xx、MTK、AIROHA、
+# X86、ROCKCHIP 的 Config 与工作流已移除，不再参与编译。
 #
-# The NSS-firmware counterpart is QCA-NSS (IPQ95xx, branch main).
+# 默认值：主机名 HOMR，WiFi Superman / @1234567890，WiFi 地区 US（Settings.sh
+# 里写死），LAN 192.168.10.1。
+#
 # The eBPF datapath (this repo's ebpf/) is X86/ROCKCHIP only and is never
 # installed on these targets; their acceleration is kernel flow offloading.
 
@@ -53,7 +51,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        CONFIG: [IPQ60XX-WIFI-YES, IPQ60XX-WIFI-NO, IPQ807X-WIFI-YES, IPQ807X-WIFI-NO]
+        CONFIG: [IPQ60XX-WIFI-YES, IPQ60XX-WIFI-NO]
         SOURCE: [VIKINGYFY/immortalwrt]
         BRANCH: [owrt]
 
@@ -61,9 +59,9 @@ jobs:
     with:
       WRT_CONFIG: ${{ matrix.CONFIG }}
       WRT_THEME: vantage
-      WRT_NAME: OWRT
-      WRT_SSID: OWRT
-      WRT_WORD: 12345678
+      WRT_NAME: HOMR
+      WRT_SSID: Superman
+      WRT_WORD: '@1234567890'
       WRT_IP: 192.168.10.1
       WRT_PW: 无
       WRT_REPO: https://github.com/${{ matrix.SOURCE }}.git
